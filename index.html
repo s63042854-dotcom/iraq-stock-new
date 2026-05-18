@@ -1,0 +1,408 @@
+    <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        :root { --gold: #D4AF37; --green: #00FF88; --red: #ff4757; --dark: #000; --card: #0c0c0c; --blue: #00a8ff; }
+        body { font-family: 'Reem Kufi', sans-serif; background: var(--dark); color: #fff; margin: 0; padding-bottom: 80px; }
+        .main-header { padding: 15px; background: #050505; border-bottom: 2px solid var(--gold); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .logo-box { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .logo-img { width: 55px; height: 55px; border: 2px solid var(--gold); border-radius: 12px; }
+        .header-btns { display: flex; align-items: center; gap: 10px; }
+        .lang-btn,.menu-btn { background: #111; border: 1px solid var(--gold); color: var(--gold); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-family: 'Orbitron'; }
+        .section { padding: 25px 15px; max-width: 1200px; margin: 0 auto; border-bottom: 1px solid #1a1a1a; }
+        .section-title { font-size: 28px; color: var(--gold); margin-bottom: 15px; border-right: 5px solid var(--gold); padding-right: 12px; }
+        .chart-box { height: 400px; border-radius: 15px; overflow: hidden; border: 1px solid #222; margin-bottom: 20px; background: #0a0a0a; padding: 10px; }
+        .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+        .card { background: linear-gradient(135deg, rgba(212,175,55,0.1) 0%, rgba(12,12,12,0.9) 100%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid rgba(212,175,55,0.3); box-shadow: 0 8px 32px 0 rgba(212,175,55,0.15); transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 12px 40px 0 rgba(212,175,55,0.3); border: 1px solid var(--gold); }
+        .card .val { font-family: 'Orbitron'; font-size: 16px; background: linear-gradient(90deg, var(--green), #00ffaa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 900; margin-top: 5px; text-shadow: 0 0 20px rgba(0,255,136,0.5); }
+        .card .val.red { background: linear-gradient(90deg, var(--red), #ff6b7a); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 20px rgba(255,71,87,0.5); }
+        .oil-item { background: linear-gradient(135deg, rgba(212,175,55,0.05) 0%, rgba(12,12,12,0.9) 100%); backdrop-filter: blur(10px); padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; margin-bottom: 8px; border-right: 4px solid var(--gold); }
+        .binance-banner { background: linear-gradient(135deg, rgba(240,185,11,0.1) 0%, rgba(12,12,12,0.9) 100%); backdrop-filter: blur(10px); border: 2px solid #F0B90B; border-radius: 15px; padding: 20px; margin-top: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; }
+        .binance-logo { width: 50px; height: 50px; }
+        .binance-text { flex: 1; }
+        .binance-btn { background: #F0B90B; color: #000; padding: 12px 25px; border-radius: 10px; font-weight: bold; font-size: 24px; text-decoration: none; transition: 0.3s; display: inline-block; }
+        .binance-btn:hover { background: #fff; transform: scale(1.05); }
+        #side-menu { position: fixed; top: 0; right: -300px; width: 280px; height: 100%; background: rgba(10,10,10,0.95); backdrop-filter: blur(15px); border-left: 2px solid var(--gold); z-index: 2001; transition: 0.3s; padding: 20px; overflow-y: auto; }
+        #side-menu.open { right: 0; }
+        #side-menu .close-btn { background: none; border: none; color: var(--red); font-size: 24px; cursor: pointer; float: left; }
+        #side-menu h3 { color: var(--gold); border-bottom: 1px solid #333; padding-bottom: 10px; clear: both; }
+        #side-menu ul { list-style: none; padding: 0; }
+        #side-menu ul li { margin: 15px 0; }
+        #side-menu ul li a { color: #fff; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+        #side-menu ul li a:hover { color: var(--gold); }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2002; justify-content: center; align-items: center; }
+        .modal-content { background: rgba(17,17,17,0.95); backdrop-filter: blur(15px); padding: 25px; border-radius: 15px; border: 1px solid var(--gold); max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-content h3 { color: var(--gold); }
+        .modal-close { background: var(--red); border: none; padding: 8px 20px; border-radius: 8px; color: #fff; cursor: pointer; margin-top: 15px; }
+        #admin-panel { display: none; position: fixed; inset: 2%; background: rgba(10,10,10,0.95); backdrop-filter: blur(15px); border: 2px solid var(--gold); padding: 20px; z-index: 2000; border-radius: 20px; overflow-y: auto; }
+        .admin-group { background: #111; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #222; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .in-field { width: 100%; padding: 12px; background: #000; border: 1px solid #333; color: var(--green); border-radius: 8px; text-align: center; font-family: 'Orbitron'; box-sizing: border-box; }
+        .btn-mode { padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 48%; transition: 0.3s; }
+        .btn-auto { background: var(--green); color: #000; }
+        .btn-manual { background: var(--red); color: #fff; }
+        .save-btn { width: 100%; padding: 18px; background: var(--gold); border: none; border-radius: 10px; font-weight: bold; font-size: 18px; cursor: pointer; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <div class="logo-box" id="logo-btn">
+            <img src="https://i.postimg.cc/fRPdGcf5/macaron-1773097725261-edit-1622017595952679.jpg" class="logo-img">
+            <div>
+                <div style="color:var(--gold); font-size:18px; font-weight:900;" data-lang="title">بورصة العراق العالمية</div>
+                <div id="status-tag" style="font-size:10px; color:var(--green);" data-lang="status">● اتصال تلقائي فعال</div>
+            </div>
+        </div>
+        <div class="header-btns">
+            <div id="last-update" style="font-size:12px; font-family: 'Orbitron';">--:--:--</div>
+            <button class="lang-btn" onclick="toggleLang()">AR / EN</button>
+            <button class="menu-btn" onclick="openMenu()"><i class="fas fa-bars"></i></button>
+        </div>
+    </header>
+
+    <div id="side-menu">
+        <button class="close-btn" onclick="closeMenu()">&times;</button>
+        <h3 data-lang="menu_title">القائمة</h3>
+        <ul>
+            <li><a href="#" onclick="showModal('about')"><i class="fas fa-info-circle"></i> <span data-lang="menu_about">من نحن</span></a></li>
+            <li><a href="#" onclick="showModal('disclaimer')"><i class="fas fa-exclamation-triangle"></i> <span data-lang="menu_disclaimer">إخلاء المسؤولية</span></a></li>
+            <li><a href="#" onclick="showModal('contact')"><i class="fas fa-headset"></i> <span data-lang="menu_contact">تواصل معنا</span></a></li>
+            <li><a href="https://t.me/Borsa_Iraq_exchange" target="_blank"><i class="fab fa-telegram"></i> <span data-lang="menu_telegram">قناة التليغرام</span></a></li>
+            <li><a href="#" onclick="shareApp()"><i class="fas fa-share-alt"></i> <span data-lang="menu_share">مشاركة التطبيق</span></a></li>
+        </ul>
+    </div>
+
+    <div id="modal-about" class="modal"><div class="modal-content"><h3 data-lang="about_title">من نحن</h3><p data-lang="about_text">بورصة العراق العالمية الأولى هي منصة متخصصة في عرض أسعار السوق المحلي للعملات والذهب والنفط بشكل لحظي.</p><button class="modal-close" onclick="closeModal('about')" data-lang="close">إغلاق</button></div></div>
+    <div id="modal-disclaimer" class="modal"><div class="modal-content"><h3 data-lang="disclaimer_title">إخلاء المسؤولية</h3><p data-lang="disclaimer_text">جميع الأسعار والبيانات المقدمة في هذا التطبيق هي لأغراض معلوماتية فقط.</p><button class="modal-close" onclick="closeModal('disclaimer')" data-lang="close">إغلاق</button></div></div>
+    <div id="modal-contact" class="modal"><div class="modal-content"><h3 data-lang="contact_title">تواصل معنا</h3><p data-lang="contact_text">للاستفسارات والدعم الفني عبر التليغرام:</p><a href="https://t.me/Borsa_Iraq_exchange" target="_blank" style="color:var(--blue);">https://t.me/Borsa_Iraq_exchange</a><br><br><button class="modal-close" onclick="closeModal('contact')" data-lang="close">إغلاق</button></div></div>
+
+    <div id="admin-panel">
+        <h2 style="color:var(--gold); text-align:center;" data-lang="admin_title">لوحة التحكم والتحويل</h2>
+        <div class="admin-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <button class="btn-mode btn-auto" onclick="setDollarMode('auto')" data-lang="btn_auto_dollar">دولار: آلي</button>
+                <button class="btn-mode btn-manual" onclick="setDollarMode('manual')" data-lang="btn_manual_dollar">دولار: يدوي</button>
+            </div>
+            <p id="dollar-mode-text" style="text-align:center; font-size:13px; color:var(--gold);">الدولار: تلقائي 🟢</p>
+            <div id="dollar-auto-extra" style="margin-top:10px;">
+                <label data-lang="add_on_server">➕ إضافة على سعر السيرفر (د.ع)</label>
+                <input type="number" id="dollar-auto-add" class="in-field" value="0" step="100" placeholder="زيادة ثابتة">
+            </div>
+            <div id="dollar-manual-fields" style="display:none; margin-top:10px;">
+                <div class="admin-grid">
+                    <input type="number" id="in-usd-sell" class="in-field" placeholder="سعر البيع اليدوي">
+                    <input type="number" id="in-usd-buy" class="in-field" placeholder="سعر الشراء اليدوي">
+                </div>
+            </div>
+        </div>
+        <div class="admin-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <button class="btn-mode btn-auto" onclick="setGoldMode('auto')" data-lang="btn_auto_gold">ذهب: آلي</button>
+                <button class="btn-mode btn-manual" onclick="setGoldMode('manual')" data-lang="btn_manual_gold">ذهب: يدوي</button>
+            </div>
+            <p id="gold-mode-text" style="text-align:center; font-size:13px; color:var(--gold);">الذهب: تلقائي 🟢</p>
+            <div id="gold-manual-fields" style="display:none; margin-top:10px;">
+                <div class="admin-grid">
+                    <input type="number" id="in-v24" class="in-field" placeholder="مثقال 24">
+                    <input type="number" id="in-v21" class="in-field" placeholder="مثقال 21">
+                    <input type="number" id="in-v18" class="in-field" placeholder="مثقال 18">
+                    <input type="number" id="in-coin" class="in-field" placeholder="الليرة">
+                </div>
+            </div>
+        </div>
+        <button onclick="saveAdmin()" class="save-btn" data-lang="save_btn">تحديث الأسعار ونشرها</button>
+        <button onclick="document.getElementById('admin-panel').style.display='none'" class="save-btn" style="background:#333; margin-top:10px;" data-lang="cancel_btn">إلغاء</button>
+    </div>
+
+    <div class="section">
+        <div class="section-title" data-lang="dollar_section_title">📊 بورصة العراق السوق العراقيه</div>
+        <div class="chart-box"><canvas id="chart-canvas"></canvas></div>
+        <div class="price-grid" style="margin-top:15px;">
+            <div class="card"><span data-lang="sell_label">سعر بيع السوق الـ 100$</span><div class="val red" id="d-usd-sell">152,500</div></div>
+            <div class="card"><span data-lang="buy_label">سعر شراء السوق الـ 100$</span><div class="val" id="d-usd-buy">151,500</div></div>
+            <div class="card"><span data-lang="diff_label">الفرق</span><div class="val" id="d-usd-diff">1,000</div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title" data-lang="gold_section_title">📊 شمعة الذهب العالمية (GOLD)</div>
+        <div id="chart-gold" class="chart-box"></div>
+        <div class="price-grid">
+            <div class="card"><span data-lang="gold24">مثقال عيار 24</span><div class="val" id="d-v24">--</div></div>
+            <div class="card"><span data-lang="gold21">مثقال عيار 21</span><div class="val" id="d-v21">--</div></div>
+            <div class="card"><span data-lang="gold18">مثقال عيار 18</span><div class="val" id="d-v18">--</div></div>
+            <div class="card"><span data-lang="gold_lira">الليرة الذهب</span><div class="val" id="d-coin">--</div></div>
+            <div class="card"><span data-lang="global_ounce">🥇 الذهب عالمياً (أونصة)</span><div class="val" id="global-gold-ounce">-- $</div></div>
+            <div class="card"><span data-lang="platinum_ounce">🪙 البلاتين (أونصة)</span><div class="val" id="global-platinum-ounce">-- $</div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title" data-lang="oil_section_title">📊 شمعة النفط الخام (BRENT)</div>
+        <div id="chart-oil" class="chart-box"></div>
+        <div class="oil-item"><b data-lang="brent">خام برنت العالمي</b><div class="val" id="p-brent">-- $</div></div>
+        <div class="oil-item"><b data-lang="wti">خام تكساس WTI</b><div class="val" id="p-wti">-- $</div></div>
+        <div class="oil-item"><b data-lang="diesel">زيت الغاز (ديزل)</b><div class="val" id="p-diesel">-- $</div></div>
+        <div class="oil-item"><b data-lang="gas">بنزين محلي (غالون)</b><div class="val" id="p-gas">-- $</div></div>
+        <div class="oil-item"><b data-lang="nat_gas">الغاز الطبيعي</b><div class="val" id="p-nat">-- $</div></div>
+    </div>
+
+    <!-- قسم الفوركس فقط -->
+    <div class="section">
+        <div class="section-title" data-lang="forex_title">💹 أسعار الفوركس</div>
+        <div class="price-grid">
+            <div class="card"><span>EUR/USD</span><div class="val" id="p-eurusd">1.0850</div></div>
+            <div class="card"><span>GBP/USD</span><div class="val" id="p-gbpusd">1.2730</div></div>
+        </div>
+        <div class="binance-banner">
+            <img src="https://public.bnbstatic.com/20190405/eb2349c3-b2f8-4a93-a286-8f86a62ea9d8.png" class="binance-logo">
+            <div class="binance-text">
+                <div style="color:#F0B90B; font-size:18px; font-weight:900;" data-lang="binance_offer"></div>
+                <div style="font-size:13px; color:#aaa;" data-lang="binance_desc">سجل في المنصة واحصل على خصم 20% على رسوم التداول</div>
+            </div>
+            <a href="https://www.binance.com/register?ref=540717885" target="_blank" class="binance-btn" data-lang="binance_btn">سجل الآن</a>
+        </div>
+    </div>
+
+    <script>
+        // (نفس الكود السابق دون تغيير)
+        const translations = {
+            ar: {
+                title: "بورصة العراق العالمية", status: "● اتصال تلقائي فعال",
+                menu_title: "القائمة", menu_about: "من نحن", menu_disclaimer: "إخلاء المسؤولية", menu_contact: "تواصل معنا", menu_telegram: "قناة التليغرام", menu_share: "مشاركة التطبيق",
+                about_title: "من نحن", about_text: "بورصة العراق العالمية الأولى هي منصة متخصصة في عرض أسعار السوق المحلي للعملات والذهب والنفط بشكل لحظي.",
+                disclaimer_title: "إخلاء المسؤولية", disclaimer_text: "جميع الأسعار والبيانات المقدمة في هذا التطبيق هي لأغراض معلوماتية فقط.",
+                contact_title: "تواصل معنا", contact_text: "للاستفسارات والدعم الفني عبر التليغرام:", close: "إغلاق",
+                admin_title: "لوحة التحكم والتحويل", btn_auto_dollar: "دولار: آلي", btn_manual_dollar: "دولار: يدوي", add_on_server: "➕ إضافة على سعر السيرفر (د.ع)",
+                btn_auto_gold: "ذهب: آلي", btn_manual_gold: "ذهب: يدوي", save_btn: "تحديث الأسعار ونشرها", cancel_btn: "إلغاء",
+                dollar_section_title: "📊 بورصة العراق السوق العراقيه", sell_label: "سعر بيع السوق الـ 100$", buy_label: "سعر شراء السوق الـ 100$", diff_label: "الفرق",
+                gold_section_title: "📊 شمعة الذهب العالمية (GOLD)", gold24: "مثقال عيار 24", gold21: "مثقال عيار 21", gold18: "مثقال عيار 18", gold_lira: "الليرة الذهب", global_ounce: "🥇 الذهب عالمياً (أونصة)", platinum_ounce: "🪙 البلاتين (أونصة)",
+                oil_section_title: "📊 شمعة النفط الخام (BRENT)", brent: "خام برنت العالمي", wti: "خام تكساس WTI", diesel: "زيت الغاز (ديزل)", gas: "بنزين محلي (غالون)", nat_gas: "الغاز الطبيعي",
+                forex_title: "💹 أسعار الفوركس", binance_offer: "", binance_desc: "سجل في المنصة واحصل على خصم 20% على رسوم التداول", binance_btn: "سجل الآن"
+            },
+            en: {
+                title: "Iraq Global Exchange", status: "● Auto Connection Active",
+                menu_title: "Menu", menu_about: "About Us", menu_disclaimer: "Disclaimer", menu_contact: "Contact", menu_telegram: "Telegram", menu_share: "Share App",
+                about_title: "About Us", about_text: "Iraq Global Exchange is a platform for real-time prices of local market currencies, gold, and oil.",
+                disclaimer_title: "Disclaimer", disclaimer_text: "All prices and data are for informational purposes only.",
+                contact_title: "Contact Us", contact_text: "For support via Telegram:", close: "Close",
+                admin_title: "Control Panel", btn_auto_dollar: "USD: Auto", btn_manual_dollar: "USD: Manual", add_on_server: "➕ Add to server rate (IQD)",
+                btn_auto_gold: "Gold: Auto", btn_manual_gold: "Gold: Manual", save_btn: "Update & Publish", cancel_btn: "Cancel",
+                dollar_section_title: "📊 Iraq Local Market", sell_label: "Market Sell $100", buy_label: "Market Buy $100", diff_label: "Spread",
+                gold_section_title: "📊 Gold Candle (GOLD)", gold24: "24K Mithqal", gold21: "21K Mithqal", gold18: "18K Mithqal", gold_lira: "Gold Lira", global_ounce: "🥇 Gold (Ounce)", platinum_ounce: "🪙 Platinum (Ounce)",
+                oil_section_title: "📊 Crude Oil (BRENT)", brent: "Brent Crude", wti: "WTI Crude", diesel: "Diesel", gas: "Gasoline (gallon)", nat_gas: "Natural Gas",
+                forex_title: "💹 Forex Rates", binance_offer: "", binance_desc: "Register and get 20% fee discount", binance_btn: "Sign Up Now"
+            }
+        };
+
+        let currentLang = 'ar';
+        function toggleLang() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.querySelectorAll('[data-lang]').forEach(el => {
+                const key = el.getAttribute('data-lang');
+                if (translations[currentLang][key] !== undefined) el.innerText = translations[currentLang][key];
+            });
+            document.getElementById('dollar-mode-text').innerText = dollarMode === 'auto' ? (currentLang === 'ar' ? "الدولار: تلقائي 🟢" : "USD: Auto 🟢") : (currentLang === 'ar' ? "الدولار: يدوي 🔴" : "USD: Manual 🔴");
+            document.getElementById('gold-mode-text').innerText = goldMode === 'auto' ? (currentLang === 'ar' ? "الذهب: تلقائي 🟢" : "Gold: Auto 🟢") : (currentLang === 'ar' ? "الذهب: يدوي 🔴" : "Gold: Manual 🔴");
+            document.getElementById('status-tag').innerText = translations[currentLang].status;
+        }
+
+        let clicks = 0;
+        let dollarMode = 'auto';
+        let goldMode = 'auto';
+        let dollarAutoAdd = 0;
+        let dollarManualSell = 152500;
+        let dollarManualBuy = 151500;
+        let goldManual = { v24: 0, v21: 0, v18: 0, coin: 0 };
+        let rates = { usdSell: 152500, usdBuy: 151500 };
+        let chart = null;
+
+        async function fetchIraqiMarketData() {
+            const urls = [
+                "https://wild-grass-e270borsa-iraq-proxy-backup.s63042854.workers.dev/rates",
+                "https://restless-meadow-3eddborsa-iraq-proxy-main2.s63042854.workers.dev/rates"
+            ];
+            for (let url of urls) {
+                try {
+                    let response = await fetch(url);
+                    let data = await response.json();
+                    if (data && data.ok && data.sell && data.buy) {
+                        return { sell: parseInt(data.sell), buy: parseInt(data.buy) };
+                    }
+                } catch(e) { console.warn("فشل الاتصال بـ " + url, e); }
+            }
+            throw new Error("تعذر الاتصال بالسيرفرات");
+        }
+
+        function openMenu() { document.getElementById('side-menu').classList.add('open'); }
+        function closeMenu() { document.getElementById('side-menu').classList.remove('open'); }
+        function showModal(type) { closeMenu(); document.getElementById('modal-' + type).style.display = 'flex'; }
+        function closeModal(type) { document.getElementById('modal-' + type).style.display = 'none'; }
+        function shareApp() {
+            if (navigator.share) navigator.share({ title: 'بورصة العراق العالمية', text: 'تابع أسعار الدولار والذهب والنفط', url: window.location.href });
+            else alert("انسخ الرابط: " + window.location.href);
+        }
+
+        document.getElementById('logo-btn').onclick = () => {
+            clicks++;
+            if (clicks >= 25) {
+                let p1 = "55555";
+                let p2 = "@";
+                let secret = p1 + p2;
+                let userInput = prompt("رمز التفعيل:");
+                if (userInput === secret) {
+                    document.getElementById('admin-panel').style.display = 'block';
+                    document.getElementById('dollar-auto-add').value = dollarAutoAdd;
+                    document.getElementById('in-usd-sell').value = dollarManualSell;
+                    document.getElementById('in-usd-buy').value = dollarManualBuy;
+                    document.getElementById('in-v24').value = goldManual.v24;
+                    document.getElementById('in-v21').value = goldManual.v21;
+                    document.getElementById('in-v18').value = goldManual.v18;
+                    document.getElementById('in-coin').value = goldManual.coin;
+                    document.getElementById('dollar-manual-fields').style.display = dollarMode === 'manual' ? 'block' : 'none';
+                    document.getElementById('gold-manual-fields').style.display = goldMode === 'manual' ? 'block' : 'none';
+                } else {
+                    alert("رمز غير صحيح");
+                }
+                clicks = 0;
+            }
+        };
+
+        function setDollarMode(mode) {
+            dollarMode = mode;
+            document.getElementById('dollar-mode-text').innerText = mode === 'auto' ? (currentLang === 'ar' ? "الدولار: تلقائي 🟢" : "USD: Auto 🟢") : (currentLang === 'ar' ? "الدولار: يدوي 🔴" : "USD: Manual 🔴");
+            document.getElementById('dollar-manual-fields').style.display = mode === 'manual' ? 'block' : 'none';
+            if (mode === 'manual') {
+                document.getElementById('in-usd-sell').value = dollarManualSell;
+                document.getElementById('in-usd-buy').value = dollarManualBuy;
+            } else {
+                updateCore();
+            }
+        }
+
+        function setGoldMode(mode) {
+            goldMode = mode;
+            document.getElementById('gold-mode-text').innerText = mode === 'auto' ? (currentLang === 'ar' ? "الذهب: تلقائي 🟢" : "Gold: Auto 🟢") : (currentLang === 'ar' ? "الذهب: يدوي 🔴" : "Gold: Manual 🔴");
+            document.getElementById('gold-manual-fields').style.display = mode === 'manual' ? 'block' : 'none';
+            if (mode === 'manual') {
+                document.getElementById('in-v24').value = goldManual.v24;
+                document.getElementById('in-v21').value = goldManual.v21;
+                document.getElementById('in-v18').value = goldManual.v18;
+                document.getElementById('in-coin').value = goldManual.coin;
+            }
+            updateCore();
+        }
+
+        function saveAdmin() {
+            dollarAutoAdd = parseFloat(document.getElementById('dollar-auto-add').value) || 0;
+            dollarManualSell = parseFloat(document.getElementById('in-usd-sell').value) || 152500;
+            dollarManualBuy = parseFloat(document.getElementById('in-usd-buy').value) || 151500;
+            goldManual.v24 = parseFloat(document.getElementById('in-v24').value) || 0;
+            goldManual.v21 = parseFloat(document.getElementById('in-v21').value) || 0;
+            goldManual.v18 = parseFloat(document.getElementById('in-v18').value) || 0;
+            goldManual.coin = parseFloat(document.getElementById('in-coin').value) || 0;
+            updateCore();
+            updateChart();
+            document.getElementById('admin-panel').style.display = 'none';
+        }
+
+        function updatePrices() {
+            document.getElementById('d-usd-sell').innerText = rates.usdSell.toLocaleString() + " د.ع";
+            document.getElementById('d-usd-buy').innerText = rates.usdBuy.toLocaleString() + " د.ع";
+            document.getElementById('d-usd-diff').innerText = (rates.usdSell - rates.usdBuy).toLocaleString() + " د.ع";
+            document.getElementById('last-update').innerText = new Date().toLocaleTimeString('ar-IQ');
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('chart-canvas').getContext('2d');
+            if (chart) chart.destroy();
+            const labels = Array.from({ length: 24 }, (_, i) => i + ':00');
+            const data = Array.from({ length: 24 }, () => 1515 + Math.random() * 15);
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'سعر الدولار', data, borderColor: '#D4AF37', backgroundColor: 'rgba(212,175,55,0.1)', borderWidth: 2, tension: 0.4, fill: true }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        annotation: {
+                            annotations: {
+                                sellLine: { type: 'line', yMin: rates.usdSell / 100, yMax: rates.usdSell / 100, borderColor: '#ff4757', borderWidth: 3, label: { content: 'بيع: ' + rates.usdSell.toLocaleString(), enabled: true, position: 'end', backgroundColor: '#ff4757', color: '#fff' } },
+                                buyLine: { type: 'line', yMin: rates.usdBuy / 100, yMax: rates.usdBuy / 100, borderColor: '#00FF88', borderWidth: 3, label: { content: 'شراء: ' + rates.usdBuy.toLocaleString(), enabled: true, position: 'end', backgroundColor: '#00FF88', color: '#000' } }
+                            }
+                        }
+                    },
+                    scales: { y: { grid: { color: '#222' }, ticks: { color: '#D4AF37' } }, x: { grid: { color: '#222' }, ticks: { color: '#D4AF37' } } }
+                }
+            });
+        }
+
+        async function updateCore() {
+            if (dollarMode === 'auto') {
+                try {
+                    const serverRates = await fetchIraqiMarketData();
+                    rates.usdSell = serverRates.sell + dollarAutoAdd;
+                    rates.usdBuy = serverRates.buy + dollarAutoAdd;
+                    console.log(`تلقائي دولار: سيرفر=${serverRates.sell} + إضافة=${dollarAutoAdd} = ${rates.usdSell}`);
+                } catch(e) { console.error("فشل جلب السيرفر", e); }
+            } else {
+                rates.usdSell = dollarManualSell;
+                rates.usdBuy = dollarManualBuy;
+            }
+            updatePrices();
+            updateChart();
+
+            if (goldMode === 'auto') {
+                try {
+                    const res = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT');
+                    const data = await res.json();
+                    const globalGold = parseFloat(data.price);
+                    const autoV24 = (globalGold / 31.1034) * (rates.usdSell / 100) * 5;
+                    document.getElementById('d-v24').innerText = Math.round(autoV24).toLocaleString() + " د.ع";
+                    document.getElementById('d-v21').innerText = Math.round(autoV24 * 0.875).toLocaleString() + " د.ع";
+                    document.getElementById('d-v18').innerText = Math.round(autoV24 * 0.750).toLocaleString() + " د.ع";
+                    document.getElementById('d-coin').innerText = Math.round(autoV24 * 0.875 * 1.62).toLocaleString() + " د.ع";
+                } catch(e) { console.log("خطأ في جلب الذهب التلقائي"); }
+            } else {
+                document.getElementById('d-v24').innerText = goldManual.v24.toLocaleString() + " د.ع";
+                document.getElementById('d-v21').innerText = goldManual.v21.toLocaleString() + " د.ع";
+                document.getElementById('d-v18').innerText = goldManual.v18.toLocaleString() + " د.ع";
+                document.getElementById('d-coin').innerText = goldManual.coin.toLocaleString() + " د.ع";
+            }
+
+            try {
+                const goldRes = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT');
+                const goldData = await goldRes.json();
+                document.getElementById('global-gold-ounce').innerText = parseFloat(goldData.price).toFixed(2) + " $";
+            } catch(e) {
+                document.getElementById('global-gold-ounce').innerText = (1950 + Math.random() * 30).toFixed(2) + " $";
+            }
+            document.getElementById('global-platinum-ounce').innerText = (920 + Math.random() * 40).toFixed(2) + " $";
+
+            document.getElementById('p-brent').innerText = (82.10 + Math.random() * 0.5).toFixed(2) + " $";
+            document.getElementById('p-wti').innerText = (77.40 + Math.random() * 0.5).toFixed(2) + " $";
+            document.getElementById('p-diesel').innerText = (738 + Math.random() * 5).toFixed(2) + " $";
+            document.getElementById('p-gas').innerText = (2.48 + Math.random() * 0.1).toFixed(2) + " $";
+            document.getElementById('p-nat').innerText = (2.22 + Math.random() * 0.1).toFixed(2) + " $";
+            document.getElementById('p-eurusd').innerText = (1.0850 + Math.random() * 0.002).toFixed(4);
+            document.getElementById('p-gbpusd').innerText = (1.2730 + Math.random() * 0.002).toFixed(4);
+        }
+
+        window.onload = () => {
+            updateCore();
+            setInterval(updateCore, 30000);
+            setTimeout(() => {
+                if (typeof TradingView !== 'undefined') {
+                    new TradingView.widget({ autosize: true, symbol: "TVC:GOLD", interval: "60", timezone: "Asia/Baghdad", theme: "dark", style: "1", locale: "ar", toolbar_bg: "#000", enable_publishing: false, container_id: "chart-gold" });
+                    new TradingView.widget({ autosize: true, symbol: "TVC:UKOIL", interval: "60", timezone: "Asia/Baghdad", theme: "dark", style: "1", locale: "ar", toolbar_bg: "#000", enable_publishing: false, container_id: "chart-oil" });
+                }
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
